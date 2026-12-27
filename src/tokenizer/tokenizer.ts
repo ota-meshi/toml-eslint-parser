@@ -539,7 +539,7 @@ export class Tokenizer {
     if (cp !== CodePoint.QUOTATION_MARK) {
       return this.reportParseError("unterminated-string");
     }
-    this.endToken("BasicString", "end", String.fromCodePoint(...out));
+    this.endToken("BasicString", "end", codePointsToString(out));
     return "DATA";
   }
 
@@ -570,11 +570,7 @@ export class Tokenizer {
             }
           }
           // end
-          this.endToken(
-            "MultiLineBasicString",
-            "end",
-            String.fromCodePoint(...out),
-          );
+          this.endToken("MultiLineBasicString", "end", codePointsToString(out));
           return "DATA";
         }
         this.moveAt(startPos);
@@ -669,7 +665,7 @@ export class Tokenizer {
     if (cp !== CodePoint.SINGLE_QUOTE) {
       return this.reportParseError("unterminated-string");
     }
-    this.endToken("LiteralString", "end", String.fromCodePoint(...out));
+    this.endToken("LiteralString", "end", codePointsToString(out));
     return "DATA";
   }
 
@@ -703,7 +699,7 @@ export class Tokenizer {
           this.endToken(
             "MultiLineLiteralString",
             "end",
-            String.fromCodePoint(...out),
+            codePointsToString(out),
           );
           return "DATA";
         }
@@ -1279,6 +1275,21 @@ export class Tokenizer {
   private reportParseErrorControlChar() {
     return this.reportParseError("invalid-control-character");
   }
+}
+
+/**
+ * Convert long strings in chunks to stay below the engine's argument limit.
+ */
+function codePointsToString(points: number[]): string {
+  const chunkSize = 16_384;
+  if (points.length <= chunkSize) {
+    return String.fromCodePoint(...points);
+  }
+  let result = "";
+  for (let i = 0; i < points.length; i += chunkSize) {
+    result += String.fromCodePoint(...points.slice(i, i + chunkSize));
+  }
+  return result;
 }
 
 /**
