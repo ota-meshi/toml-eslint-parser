@@ -182,6 +182,18 @@ describe("Check for AST.", () => {
   }
 });
 
+describe("Long strings", () => {
+  for (const delimiter of ['"', "'", '"""', "'''"]) {
+    it(`parses a long string delimited by ${delimiter}`, () => {
+      const value = "a\u{1F600}b".repeat(50_000);
+      const input = `key = ${delimiter}${value}${delimiter}`;
+      const ast = parseTOML(input);
+      assert.strictEqual(getStaticTOMLValue(ast).key, value);
+      checkTokens(ast, input);
+    });
+  }
+});
+
 function checkTokens(ast: TOMLProgram, input: string) {
   const allTokens = [...ast.tokens, ...ast.comments].sort(
     (a, b) => a.range[0] - b.range[0],
